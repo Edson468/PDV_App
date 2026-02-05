@@ -1,0 +1,355 @@
+{% extends 'base.html' %}
+
+{% block title %}Relatórios Financeiros - PDV{% endblock %}
+
+{% block content %}
+<div class="relatorio-container">
+    <!-- Header -->
+    <header class="relatorio-header bg-success text-white">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h1 class="h3 mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>
+                        Relatórios Financeiros
+                    </h1>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a href="{% url 'core:dashboard' %}" class="btn btn-light btn-sm me-2">
+                        <i class="fas fa-arrow-left me-1"></i>
+                        Voltar
+                    </a>
+                    <a href="{% url 'core:logout' %}" class="btn btn-light btn-sm">
+                        <i class="fas fa-sign-out-alt me-1"></i>
+                        Sair
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="relatorio-main">
+        <div class="container-fluid">
+            <!-- Filtros -->
+            <div class="section-card mb-4">
+                <h3 class="section-title">
+                    <i class="fas fa-filter me-2"></i>
+                    Filtros
+                </h3>
+                <form method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Período</label>
+                        <select class="form-select" name="periodo" id="periodoSelect" onchange="toggleDataFields()">
+                            <option value="dia" {% if periodo == 'dia' %}selected{% endif %}>Hoje</option>
+                            <option value="semana" {% if periodo == 'semana' %}selected{% endif %}>Últimos 7 dias</option>
+                            <option value="mes" {% if periodo == 'mes' %}selected{% endif %}>Mês atual</option>
+                            <option value="ano" {% if periodo == 'ano' %}selected{% endif %}>Ano atual</option>
+                            <option value="personalizado" {% if periodo == 'personalizado' %}selected{% endif %}>Personalizado</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3" id="dataInicioField" style="display: none;">
+                        <label class="form-label">Data Início</label>
+                        <input type="date" class="form-control" name="data_inicio" value="{{ data_inicio|date:'Y-m-d' }}">
+                    </div>
+                    
+                    <div class="col-md-3" id="dataFimField" style="display: none;">
+                        <label class="form-label">Data Fim</label>
+                        <input type="date" class="form-control" name="data_fim" value="{{ data_fim|date:'Y-m-d' }}">
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <label class="form-label">&nbsp;</label>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search me-1"></i>
+                            Filtrar
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Resumo Financeiro -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="stat-card bg-primary text-white">
+                        <h5>Total de Vendas</h5>
+                        <h3>{{ total_vendas }}</h3>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card bg-success text-white">
+                        <h5>Receita Total</h5>
+                        <h3>R$ {{ valor_total|floatformat:2 }}</h3>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card bg-warning text-white">
+                        <h5>Custo Total</h5>
+                        <h3>R$ {{ custo_total|floatformat:2 }}</h3>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card bg-info text-white">
+                        <h5>Lucro Líquido</h5>
+                        <h3>R$ {{ lucro_liquido|floatformat:2 }}</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráfico de Vendas -->
+            <div class="section-card mb-4">
+                <h3 class="section-title">Vendas por Dia (Últimos 7 Dias)</h3>
+                <div class="chart-container">
+                    <canvas id="vendasChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Vendas por Forma de Pagamento -->
+            <div class="section-card mb-4">
+                <h3 class="section-title">Vendas por Forma de Pagamento</h3>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Forma de Pagamento</th>
+                                <th>Quantidade de Vendas</th>
+                                <th>Valor Total</th>
+                                <th>% do Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pagamento in vendas_por_pagamento %}
+                            <tr>
+                                <td>{{ pagamento.forma_pagamento__nome|title }}</td>
+                                <td class="text-end">{{ pagamento.count }}</td>
+                                <td class="text-end"><strong>R$ {{ pagamento.total|floatformat:2 }}</strong></td>
+                                <td class="text-end">{{ pagamento.porcentagem|floatformat:1 }}%</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">Nenhuma venda encontrada</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Produtos Mais Vendidos -->
+            <div class="section-card mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="section-title mb-0">Produtos Mais Vendidos</h3>
+                    <a href="{% url 'relatorios:exportar_csv' %}?periodo={{ periodo }}&data_inicio={{ data_inicio|date:'Y-m-d' }}&data_fim={{ data_fim|date:'Y-m-d' }}" class="btn btn-success">
+                        <i class="fas fa-file-csv me-1"></i>
+                        Exportar CSV
+                    </a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Produto</th>
+                                <th>Quantidade Vendida</th>
+                                <th>Valor Total</th>
+                                <th>Margem de Lucro</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for produto in produtos_mais_vendidos %}
+                            <tr>
+                                <td>{{ produto.produto__nome }}</td>
+                                <td class="text-end"><strong>{{ produto.quantidade_total }}</strong></td>
+                                <td class="text-end"><strong>R$ {{ produto.valor_total|floatformat:2 }}</strong></td>
+                                <td class="text-end">
+                                    {% if produto.margem_lucro > 0 %}
+                                    <span class="badge bg-success">{{ produto.margem_lucro|floatformat:1 }}%</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">N/A</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">Nenhum produto vendido</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tabela de Vendas -->
+            <div class="section-card">
+                <h3 class="section-title">Detalhes das Vendas</h3>
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Data/Hora</th>
+                                <th>ID</th>
+                                <th>Caixa</th>
+                                <th>Forma Pagamento</th>
+                                <th>Valor Total</th>
+                                <th>Troco</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for venda in vendas %}
+                            <tr>
+                                <td>{{ venda.data_venda|date:'d/m/Y H:i' }}</td>
+                                <td>#{{ venda.id }}</td>
+                                <td>{{ venda.caixa.get_full_name|default:venda.caixa.username }}</td>
+                                <td>{{ venda.forma_pagamento.get_nome_display }}</td>
+                                <td class="text-end"><strong>R$ {{ venda.valor_total|floatformat:2 }}</strong></td>
+                                <td class="text-end">R$ {{ venda.valor_troco|floatformat:2 }}</td>
+                                <td>
+                                    <span class="badge bg-success">{{ venda.get_status_display }}</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">Nenhuma venda encontrada</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .relatorio-container {
+        min-height: 100vh;
+        background: #f8f9fa;
+    }
+
+    .relatorio-header {
+        padding: 20px 0;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .relatorio-main {
+        padding: 30px 0;
+    }
+
+    .section-card {
+        background: white;
+        border-radius: 10px;
+        padding: 25px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .section-title {
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .stat-card {
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-card h5 {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        margin-bottom: 10px;
+    }
+
+    .stat-card h3 {
+        font-size: 1.8rem;
+        font-weight: 700;
+    }
+
+    .table {
+        margin-bottom: 0;
+    }
+
+    .table thead th {
+        font-weight: 600;
+        border-bottom: 2px solid #dee2e6;
+    }
+
+    .badge {
+        padding: 0.5em 0.8em;
+        font-size: 0.85em;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+<script>
+    function toggleDataFields() {
+        const periodo = document.getElementById('periodoSelect').value;
+        const dataInicioField = document.getElementById('dataInicioField');
+        const dataFimField = document.getElementById('dataFimField');
+        
+        if (periodo === 'personalizado') {
+            dataInicioField.style.display = 'block';
+            dataFimField.style.display = 'block';
+        } else {
+            dataInicioField.style.display = 'none';
+            dataFimField.style.display = 'none';
+        }
+    }
+    
+    // Inicializar campos de data
+    toggleDataFields();
+    
+    // Criar gráfico de vendas
+    const ctx = document.getElementById('vendasChart').getContext('2d');
+    const vendasChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ datas_grafico|safe }},
+            datasets: [{
+                label: 'Vendas por Dia (R$)',
+                data: {{ valores_grafico|safe }},
+                backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return 'R$ ' + value.toFixed(2).replace('.', ',');
+                        }
+                    }
+                }
+            },
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return 'R$ ' + context.parsed.y.toFixed(2).replace('.', ',');
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

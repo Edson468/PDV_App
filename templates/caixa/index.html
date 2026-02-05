@@ -1,0 +1,976 @@
+{% extends 'base.html' %}
+
+{% block title %}PDV - Caixa{% endblock %}
+
+{% block content %}
+<div class="pdv-container">
+    <!-- Header -->
+    <header class="pdv-header bg-primary text-white">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-4">
+                    <h1 class="h3 mb-0">
+                        <i class="fas fa-cash-register me-2"></i>
+                        PDV System
+                    </h1>
+                </div>
+                <div class="col-md-4 text-center">
+                    <div class="user-info">
+                        <i class="fas fa-user-circle me-2"></i>
+                        <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+                        <small class="ms-3">
+                            <i class="fas fa-clock me-1"></i>
+                            <span id="current-time"></span>
+                        </small>
+                    </div>
+                </div>
+                <div class="col-md-4 text-end">
+                    <!-- Botão de Fechamento de Caixa -->
+                    <a href="{% url 'caixa:fechar_caixa' %}" class="btn btn-warning btn-sm me-2" onclick="return confirm('Deseja fechar o caixa agora?')">
+                        <i class="fas fa-door-closed me-1"></i>
+                        Fechar Caixa
+                    </a>
+                    
+                    <!-- Alertas -->
+                    <div class="d-inline-block me-3">
+                        <button class="btn btn-warning btn-sm position-relative" id="btnAlertas" data-bs-toggle="dropdown">
+                            <i class="fas fa-bell"></i>
+                            <span id="contadorAlertas" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                0
+                            </span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" id="listaAlertas">
+                            <li><h6 class="dropdown-header">Sem alertas no momento</h6></li>
+                        </ul>
+                    </div>
+                    
+                    <a href="{% url 'core:logout' %}" class="btn btn-light btn-sm">
+                        <i class="fas fa-sign-out-alt me-1"></i>
+                        Sair
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="pdv-main">
+        <div class="container-fluid">
+            <div class="row">
+                <!-- Coluna Esquerda: Produtos -->
+                <div class="col-md-7">
+                    {% include 'caixa/produtos.html' %}
+                </div>
+
+                <!-- Coluna Direita: Carrinho e Pagamento -->
+                <div class="col-md-5">
+                    {% include 'caixa/carrinho.html' %}
+                    {% include 'caixa/pagamento.html' %}
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Modal: Buscar Produto -->
+<div class="modal fade" id="buscarProdutoModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-search me-2"></i>
+                    Buscar Produto
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <input 
+                        type="text" 
+                        class="form-control form-control-lg" 
+                        id="searchProduto" 
+                        placeholder="Digite o nome ou código de barras..."
+                        autofocus
+                    >
+                </div>
+                <div id="resultadosBusca" class="list-group">
+                    <div class="text-center text-muted py-3">
+                        <i class="fas fa-search fa-2x mb-2"></i>
+                        <p>Digite para buscar produtos...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Comprovante -->
+<div class="modal fade" id="comprovanteModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-receipt me-2"></i>
+                    Comprovante de Venda
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="comprovanteContent">
+                    <!-- Comprovante será carregado aqui -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Fechar
+                </button>
+                <button type="button" class="btn btn-success" onclick="imprimirComprovante()">
+                    <i class="fas fa-print me-1"></i>
+                    Imprimir
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Alerta -->
+<div class="modal fade" id="alertModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="alertTitle"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="alertMessage"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .pdv-container {
+        min-height: 100vh;
+        background: #f8f9fa;
+    }
+
+    .pdv-header {
+        padding: 15px 0;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .user-info {
+        font-size: 0.9rem;
+    }
+
+    .pdv-main {
+        padding: 20px 0;
+    }
+
+    .section-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .section-title {
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .product-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 15px;
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+    .product-card {
+        background: #f8f9fa;
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+        padding: 15px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .product-card:hover {
+        background: #e7f3ff;
+        border-color: #667eea;
+        transform: translateY(-2px);
+    }
+
+    .product-card.active {
+        background: #d4edda;
+        border-color: #28a745;
+    }
+
+    .product-card.estoque-baixo {
+        border-color: #ffc107;
+        background: #fff3cd;
+    }
+
+    .product-card.estoque-baixo:hover {
+        background: #ffeaa7;
+    }
+
+    .product-name {
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin-bottom: 5px;
+        color: #495057;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .product-price {
+        font-weight: 700;
+        color: #28a745;
+        font-size: 1.1rem;
+    }
+
+    .product-stock {
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+
+    .product-stock.baixo {
+        color: #dc3545;
+        font-weight: 600;
+    }
+
+    .cart-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .cart-item:last-child {
+        border-bottom: none;
+    }
+
+    .cart-quantity {
+        background: #667eea;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-weight: 600;
+    }
+
+    .cart-total {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #28a745;
+        text-align: right;
+    }
+
+    .btn-pagamento {
+        width: 100%;
+        padding: 15px;
+        margin-bottom: 10px;
+        font-weight: 600;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-pagamento:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-dinheiro { background: linear-gradient(135deg, #28a745 0%, #20c997 100%); }
+    .btn-cartao { background: linear-gradient(135deg, #007bff 0%, #0056b3 100%); }
+    .btn-pix { background: linear-gradient(135deg, #6f42c1 0%, #5a32a3 100%); }
+    .btn-finalizar { background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); }
+
+    .btn-pagamento i {
+        font-size: 1.5rem;
+        margin-right: 10px;
+    }
+
+    .search-result-item {
+        cursor: pointer;
+        padding: 12px 15px;
+        border-radius: 8px;
+        margin-bottom: 8px;
+        transition: all 0.2s;
+    }
+
+    .search-result-item:hover {
+        background: #e7f3ff;
+    }
+
+    .search-result-name {
+        font-weight: 600;
+        color: #495057;
+    }
+
+    .search-result-price {
+        font-weight: 700;
+        color: #28a745;
+    }
+
+    .search-result-stock {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 20px;
+        color: #667eea;
+    }
+
+    /* Scrollbar personalizado */
+    .product-grid::-webkit-scrollbar,
+    .modal-body::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .product-grid::-webkit-scrollbar-track,
+    .modal-body::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 4px;
+    }
+
+    .product-grid::-webkit-scrollbar-thumb,
+    .modal-body::-webkit-scrollbar-thumb {
+        background: #667eea;
+        border-radius: 4px;
+    }
+
+    .product-grid::-webkit-scrollbar-thumb:hover,
+    .modal-body::-webkit-scrollbar-thumb:hover {
+        background: #5568d3;
+    }
+
+    /* Estilos para quantidade editável */
+    .quantidade-input {
+        text-align: center;
+        font-weight: bold;
+        padding: 4px 8px;
+        border-radius: 4px;
+        border: 1px solid #dee2e6;
+        width: 60px;
+    }
+
+    .quantidade-input:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+
+    .btn-outline-secondary {
+        border-color: #dee2e6;
+        color: #495057;
+    }
+
+    .btn-outline-secondary:hover {
+        background-color: #e9ecef;
+        border-color: #ced4da;
+    }
+
+    .btn-outline-secondary:active {
+        background-color: #dee2e6;
+    }
+
+    /* Responsivo para tablets */
+    @media (max-width: 992px) {
+        .pdv-header .col-md-4 {
+            margin-bottom: 10px;
+        }
+        
+        .product-grid {
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        }
+    }
+
+    /* Responsivo para celulares */
+    @media (max-width: 768px) {
+        .pdv-header {
+            padding: 10px 0;
+        }
+        
+        .pdv-header h1 {
+            font-size: 1.2rem;
+        }
+        
+        .user-info {
+            font-size: 0.8rem;
+        }
+        
+        .pdv-main {
+            padding: 10px 0;
+        }
+        
+        .section-card {
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .section-title {
+            font-size: 1.1rem;
+        }
+        
+        .product-grid {
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            gap: 10px;
+        }
+        
+        .product-card {
+            padding: 10px;
+        }
+        
+        .product-name {
+            font-size: 0.8rem;
+        }
+        
+        .product-price {
+            font-size: 0.9rem;
+        }
+        
+        .cart-item {
+            padding: 8px 0;
+        }
+        
+        .cart-quantity {
+            padding: 1px 6px;
+            font-size: 0.8rem;
+        }
+        
+        .btn-pagamento {
+            padding: 12px;
+            font-size: 0.9rem;
+        }
+        
+        .btn-pagamento i {
+            font-size: 1.2rem;
+        }
+    }
+
+    /* Responsivo extra pequeno */
+    @media (max-width: 576px) {
+        .product-grid {
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        }
+        
+        .btn-group-payment {
+            flex-direction: column;
+        }
+        
+        .btn-pagamento {
+            margin-bottom: 8px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // CSRF Token para requisições AJAX
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    // Atualizar hora
+    function updateTime() {
+        const now = new Date();
+        document.getElementById('current-time').textContent = now.toLocaleTimeString('pt-BR');
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+
+    // Variáveis globais do carrinho
+    let carrinho = [];
+
+    // Carregar produtos recentes ao iniciar
+    document.addEventListener('DOMContentLoaded', function() {
+        carregarProdutosRecentes();
+        verificarAlertas();
+    });
+
+    // Carregar produtos recentes
+    function carregarProdutosRecentes() {
+        fetch('{% url "caixa:produtos_recentes" %}')
+            .then(response => response.json())
+            .then(data => {
+                const grid = document.querySelector('.product-grid');
+                grid.innerHTML = '';
+                
+                if (data.produtos.length === 0) {
+                    grid.innerHTML = '<p class="text-muted text-center">Nenhum produto cadastrado</p>';
+                    return;
+                }
+                
+                data.produtos.forEach(produto => {
+                    const card = document.createElement('div');
+                    let classes = 'product-card';
+                    
+                    if (produto.estoque < 5) {
+                        classes += ' estoque-baixo';
+                    }
+                    
+                    card.className = classes;
+                    card.onclick = () => adicionarAoCarrinho(produto.id, produto.nome, produto.preco_venda);
+                    card.innerHTML = `
+                        <div class="product-name" title="${produto.nome}">${produto.nome}</div>
+                        <div class="product-price">R$ ${parseFloat(produto.preco_venda).toFixed(2).replace('.', ',')}</div>
+                        <div class="product-stock ${produto.estoque < 5 ? 'baixo' : ''}">
+                            Estoque: ${produto.estoque}
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            })
+            .catch(error => {
+                console.error('Erro ao carregar produtos:', error);
+                mostrarAlerta('Erro', 'Não foi possível carregar os produtos.');
+            });
+    }
+
+    // Adicionar produto ao carrinho
+    function adicionarAoCarrinho(produtoId, nome, preco) {
+        const itemExistente = carrinho.find(item => item.produto_id === produtoId);
+        
+        if (itemExistente) {
+            itemExistente.quantidade += 1;
+        } else {
+            carrinho.push({
+                produto_id: produtoId,
+                nome: nome,
+                preco_unitario: parseFloat(preco),
+                quantidade: 1
+            });
+        }
+        
+        atualizarCarrinho();
+    }
+
+    // Atualizar visualização do carrinho
+    function atualizarCarrinho() {
+        const carrinhoDiv = document.getElementById('carrinhoItems');
+        const totalDiv = document.getElementById('carrinhoTotal');
+        const valorTotalInput = document.getElementById('valorTotal');
+        const btnFinalizar = document.getElementById('btnFinalizar');
+        
+        carrinhoDiv.innerHTML = '';
+        
+        if (carrinho.length === 0) {
+            carrinhoDiv.innerHTML = '<p class="text-muted text-center">Carrinho vazio</p>';
+            btnFinalizar.disabled = true;
+            totalDiv.textContent = 'R$ 0,00';
+            valorTotalInput.value = 'R$ 0,00';
+            return;
+        }
+        
+        let total = 0;
+        carrinho.forEach((item, index) => {
+            const subtotal = item.preco_unitario * item.quantidade;
+            total += subtotal;
+            
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'cart-item';
+            itemDiv.innerHTML = `
+                <div>
+                    <div class="d-flex align-items-center">
+                        <button class="btn btn-sm btn-outline-secondary" onclick="mudarQuantidade(${index}, -1)">
+                            <i class="fas fa-minus"></i>
+                        </button>
+                        <input 
+                            type="number" 
+                            class="form-control form-control-sm mx-2 quantidade-input" 
+                            value="${item.quantidade}" 
+                            min="1"
+                            style="width: 60px; text-align: center;"
+                            onchange="atualizarQuantidade(${index}, this.value)"
+                        >
+                        <button class="btn btn-sm btn-outline-secondary" onclick="mudarQuantidade(${index}, 1)">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                        <span class="ms-2">${item.nome}</span>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div>R$ ${item.preco_unitario.toFixed(2).replace('.', ',')}</div>
+                    <small class="text-muted">R$ ${subtotal.toFixed(2).replace('.', ',')}</small>
+                </div>
+            `;
+            
+            // Botão remover item específico
+            const btnRemover = document.createElement('button');
+            btnRemover.className = 'btn btn-sm btn-danger ms-2';
+            btnRemover.innerHTML = '<i class="fas fa-times"></i>';
+            btnRemover.title = 'Remover item';
+            btnRemover.onclick = () => removerDoCarrinho(index);
+            itemDiv.querySelector('div').appendChild(btnRemover);
+            
+            carrinhoDiv.appendChild(itemDiv);
+        });
+        
+        const totalFormatado = `R$ ${total.toFixed(2).replace('.', ',')}`;
+        totalDiv.textContent = totalFormatado;
+        valorTotalInput.value = totalFormatado;
+        btnFinalizar.disabled = false;
+    }
+
+    // Mudar quantidade (+1 ou -1)
+    function mudarQuantidade(index, delta) {
+        const item = carrinho[index];
+        let novaQuantidade = item.quantidade + delta;
+        
+        // Não permitir quantidade menor que 1
+        if (novaQuantidade < 1) {
+            novaQuantidade = 1;
+        }
+        
+        item.quantidade = novaQuantidade;
+        atualizarCarrinho();
+    }
+
+    // Atualizar quantidade digitada
+    function atualizarQuantidade(index, novaQuantidade) {
+        const quantidade = parseInt(novaQuantidade);
+        
+        if (quantidade >= 1) {
+            carrinho[index].quantidade = quantidade;
+            atualizarCarrinho();
+        } else {
+            // Se digitar 0 ou valor inválido, restaura para 1
+            document.querySelectorAll('.quantidade-input')[index].value = carrinho[index].quantidade;
+        }
+    }
+
+    // Remover item específico do carrinho
+    function removerDoCarrinho(index) {
+        carrinho.splice(index, 1);
+        atualizarCarrinho();
+    }
+
+    // Limpar carrinho
+    function limparCarrinho() {
+        if (carrinho.length > 0) {
+            if (confirm('Deseja realmente limpar o carrinho?')) {
+                carrinho = [];
+                atualizarCarrinho();
+            }
+        }
+    }
+
+    // Buscar produto no modal
+    document.getElementById('searchProduto').addEventListener('input', function(e) {
+        const termo = e.target.value.trim();
+        
+        if (termo.length < 2) {
+            document.getElementById('resultadosBusca').innerHTML = `
+                <div class="text-center text-muted py-3">
+                    <i class="fas fa-search fa-2x mb-2"></i>
+                    <p>Digite para buscar produtos...</p>
+                </div>
+            `;
+            return;
+        }
+        
+        document.getElementById('resultadosBusca').innerHTML = `
+            <div class="loading">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p>Buscando...</p>
+            </div>
+        `;
+        
+        fetch(`/api/produtos/buscar/?q=${encodeURIComponent(termo)}`)
+            .then(response => response.json())
+            .then(data => {
+                const resultadosDiv = document.getElementById('resultadosBusca');
+                
+                if (data.produtos.length === 0) {
+                    resultadosDiv.innerHTML = `
+                        <div class="text-center text-muted py-3">
+                            <i class="fas fa-box-open fa-2x mb-2"></i>
+                            <p>Nenhum produto encontrado</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                resultadosDiv.innerHTML = data.produtos.map(produto => `
+                    <div class="search-result-item" onclick="selecionarProdutoBusca(${produto.id}, '${produto.nome.replace(/'/g, "\\'")}', ${produto.preco_venda})">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="search-result-name">${produto.nome}</div>
+                                <div class="search-result-stock">
+                                    <i class="fas fa-cubes"></i> Estoque: ${produto.estoque}
+                                    ${produto.categoria ? ` • ${produto.categoria}` : ''}
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <div class="search-result-price">R$ ${parseFloat(produto.preco_venda).toFixed(2).replace('.', ',')}</div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            })
+            .catch(error => {
+                console.error('Erro ao buscar produtos:', error);
+                document.getElementById('resultadosBusca').innerHTML = `
+                    <div class="text-center text-danger py-3">
+                        <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                        <p>Erro ao buscar produtos</p>
+                    </div>
+                `;
+            });
+    });
+
+    // Selecionar produto da busca
+    function selecionarProdutoBusca(produtoId, nome, preco) {
+        adicionarAoCarrinho(produtoId, nome, preco);
+        const modal = bootstrap.Modal.getInstance(document.getElementById('buscarProdutoModal'));
+        if (modal) modal.hide();
+        document.getElementById('searchProduto').value = '';
+    }
+
+    // Verificar alertas de estoque
+    function verificarAlertas() {
+        fetch('{% url "caixa:alertas_estoque" %}')
+            .then(response => response.json())
+            .then(data => {
+                const contador = document.getElementById('contadorAlertas');
+                const listaAlertas = document.getElementById('listaAlertas');
+                
+                if (data.alertas.length > 0) {
+                    contador.textContent = data.alertas.length;
+                    contador.style.display = 'inline-block';
+                    
+                    let html = '';
+                    data.alertas.forEach(alerta => {
+                        html += `
+                            <li>
+                                <a class="dropdown-item text-${alerta.tipo === 'vencimento' ? 'warning' : 'danger'}" href="#">
+                                    <i class="fas fa-${alerta.tipo === 'vencimento' ? 'calendar-exclamation' : 'exclamation-triangle'} me-2"></i>
+                                    ${alerta.mensagem}
+                                </a>
+                            </li>
+                        `;
+                    });
+                    listaAlertas.innerHTML = html;
+                } else {
+                    contador.style.display = 'none';
+                    listaAlertas.innerHTML = '<li><h6 class="dropdown-header">Sem alertas no momento</h6></li>';
+                }
+            })
+            .catch(error => {
+                console.error('Erro ao verificar alertas:', error);
+            });
+    }
+
+    // Calcular troco
+    function calcularTroco(valorRecebido) {
+        const valorTotal = parseFloat(document.getElementById('valorTotal').value.replace('R$ ', '').replace(',', '.')) || 0;
+        const troco = valorRecebido - valorTotal;
+        
+        document.getElementById('valorTroco').value = troco >= 0 ? 
+            `R$ ${troco.toFixed(2).replace('.', ',')}` : 'R$ 0,00';
+    }
+
+    // Atualizar troco ao digitar
+    document.getElementById('valorRecebido')?.addEventListener('input', function() {
+        const valorRecebido = parseFloat(this.value) || 0;
+        calcularTroco(valorRecebido);
+    });
+
+    // Finalizar venda
+    document.getElementById('btnFinalizar')?.addEventListener('click', function() {
+        if (carrinho.length === 0) {
+            mostrarAlerta('Atenção', 'Adicione produtos ao carrinho!');
+            return;
+        }
+
+        const formaPagamento = document.getElementById('formaPagamento').value;
+        
+        if (!formaPagamento) {
+            mostrarAlerta('Atenção', 'Selecione uma forma de pagamento!');
+            return;
+        }
+
+        const valorTotal = parseFloat(document.getElementById('valorTotal').value.replace('R$ ', '').replace(',', '.'));
+        let valorRecebido = 0;
+        let troco = 0;
+        let parcelas = 1;
+
+        if (formaPagamento === 'dinheiro') {
+            valorRecebido = parseFloat(document.getElementById('valorRecebido').value) || 0;
+            troco = valorRecebido - valorTotal;
+            
+            if (troco < 0) {
+                mostrarAlerta('Atenção', 'Valor recebido insuficiente!');
+                return;
+            }
+        }
+
+        if (formaPagamento === 'credito') {
+            parcelas = parseInt(document.getElementById('parcelas').value) || 1;
+        }
+
+        // Obter ID da forma de pagamento
+        const formaPagamentoId = document.getElementById('formaPagamentoId').value;
+
+        // Preparar dados para envio
+        const dadosVenda = {
+            itens: carrinho.map(item => ({
+                produto_id: item.produto_id,
+                quantidade: item.quantidade,
+                preco_unitario: item.preco_unitario
+            })),
+            forma_pagamento_id: formaPagamentoId,
+            valor_total: valorTotal,
+            valor_recebido: valorRecebido,
+            troco: troco,
+            parcelas: parcelas,
+            cliente_nome: '',
+            cliente_cpf: ''
+        };
+
+        // Enviar para o backend
+        this.disabled = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processando...';
+
+        fetch('{% url "caixa:finalizar_venda" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrftoken
+            },
+            body: JSON.stringify(dadosVenda)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                mostrarComprovante(data);
+                carrinho = [];
+                atualizarCarrinho();
+                // Reset dropdown de pagamento
+                document.getElementById('formaPagamentoLabel').innerHTML = '<i class="fas fa-money-bill-wave me-2"></i>Selecione uma forma de pagamento';
+                document.getElementById('campoDinheiro').style.display = 'none';
+                document.getElementById('campoParcelamento').style.display = 'none';
+            } else {
+                mostrarAlerta('Erro', data.error || 'Erro ao finalizar venda');
+            }
+        })
+        .catch(error => {
+            console.error('Erro:', error);
+            mostrarAlerta('Erro', 'Erro ao finalizar venda. Tente novamente.');
+        })
+        .finally(() => {
+            this.disabled = false;
+            this.innerHTML = '<i class="fas fa-check-circle"></i> Finalizar Venda';
+        });
+    });
+
+    // Mostrar comprovante
+    function mostrarComprovante(data) {
+        let formaPagamentoNome = '';
+        switch(data.forma_pagamento) {
+            case 'Dinheiro': formaPagamentoNome = 'Dinheiro'; break;
+            case 'Cartão de Débito': formaPagamentoNome = 'Cartão de Débito'; break;
+            case 'Cartão de Crédito': formaPagamentoNome = 'Cartão de Crédito'; break;
+            case 'PIX': formaPagamentoNome = 'PIX'; break;
+            default: formaPagamentoNome = data.forma_pagamento;
+        }
+
+        let comprovanteHTML = `
+            <div class="p-4">
+                <div class="text-center mb-3">
+                    <h4 class="fw-bold">COMPROVANTE DE VENDA</h4>
+                    <small>${data.data_venda}</small><br>
+                    <small>Venda #${data.venda_id}</small>
+                </div>
+                <hr>
+                ${data.itens.map(item => `
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>${item.quantidade}x ${item.nome}</span>
+                        <span>R$ ${parseFloat(item.subtotal).toFixed(2).replace('.', ',')}</span>
+                    </div>
+                `).join('')}
+                <hr>
+                <div class="d-flex justify-content-between fw-bold mb-2">
+                    <span>TOTAL:</span>
+                    <span>R$ ${parseFloat(data.valor_total).toFixed(2).replace('.', ',')}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Forma de Pagamento:</span>
+                    <span>${formaPagamentoNome}</span>
+                </div>
+                ${data.parcelas > 1 ? `
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Parcelas:</span>
+                        <span>${data.parcelas}x de R$ ${(data.valor_total / data.parcelas).toFixed(2).replace('.', ',')}</span>
+                    </div>
+                ` : ''}
+                ${parseFloat(data.troco) > 0 ? `
+                    <div class="d-flex justify-content-between text-primary fw-bold">
+                        <span>Troco:</span>
+                        <span>R$ ${parseFloat(data.troco).toFixed(2).replace('.', ',')}</span>
+                    </div>
+                ` : ''}
+                <hr>
+                <div class="text-center mt-3">
+                    <small class="text-success"><i class="fas fa-check-circle"></i> Venda finalizada com sucesso!</small><br>
+                    <small class="mt-2">Obrigado pela preferência!</small><br>
+                    <small>Volta sempre!</small>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('comprovanteContent').innerHTML = comprovanteHTML;
+        const modal = new bootstrap.Modal(document.getElementById('comprovanteModal'));
+        modal.show();
+    }
+
+    // Imprimir comprovante
+    function imprimirComprovante() {
+        const printContent = document.getElementById('comprovanteContent').innerHTML;
+        const originalContent = document.body.innerHTML;
+        
+        document.body.innerHTML = `
+            <div style="max-width: 400px; margin: 0 auto; padding: 20px; font-family: Arial, sans-serif;">
+                ${printContent}
+            </div>
+        `;
+        window.print();
+        document.body.innerHTML = originalContent;
+        location.reload();
+    }
+
+    // Mostrar alerta modal
+    function mostrarAlerta(titulo, mensagem) {
+        document.getElementById('alertTitle').textContent = titulo;
+        document.getElementById('alertMessage').textContent = mensagem;
+        const modal = new bootstrap.Modal(document.getElementById('alertModal'));
+        modal.show();
+    }
+</script>
+{% endblock %}

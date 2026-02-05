@@ -1,0 +1,61 @@
+<div class="section-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="section-title mb-0">
+            <i class="fas fa-boxes me-2"></i>
+            Produtos
+        </h3>
+        <button 
+            id="btnBuscarProduto" 
+            class="btn btn-primary btn-sm"
+            data-bs-toggle="modal" 
+            data-bs-target="#buscarProdutoModal"
+        >
+            <i class="fas fa-search me-1"></i>
+            Buscar
+        </button>
+    </div>
+
+    <div class="product-grid">
+        <!-- Produtos serão carregados via JavaScript -->
+        <div class="product-card" onclick="adicionarAoCarrinho(1, 'Pão Francês', '5.99')">
+            <div class="product-name">Pão Francês</div>
+            <div class="product-price">R$ 5,99</div>
+        </div>
+        <div class="product-card" onclick="adicionarAoCarrinho(2, 'Leite Integral', '4.50')">
+            <div class="product-name">Leite Integral</div>
+            <div class="product-price">R$ 4,50</div>
+        </div>
+        <div class="product-card" onclick="adicionarAoCarrinho(3, 'Café 500g', '12.90')">
+            <div class="product-name">Café 500g</div>
+            <div class="product-price">R$ 12,90</div>
+        </div>
+        <div class="product-card" onclick="adicionarAoCarrinho(4, 'Manteiga', '8.75')">
+            <div class="product-name">Manteiga</div>
+            <div class="product-price">R$ 8,75</div>
+        </div>
+        <div class="product-card" onclick="adicionarAoCarrinho(5, 'Queijo Mussarela', '15.50')">
+            <div class="product-name">Queijo Mussarela</div>
+            <div class="product-price">R$ 15,50</div>
+        </div>
+        <div class="product-card" onclick="adicionarAoCarrinho(6, 'Presunto', '10.20')">
+            <div class="product-name">Presunto</div>
+            <div class="product-price">R$ 10,20</div>
+        </div>
+        <div class="product-card" onclick="adicionarAoCarrinho(7, 'Suco de Laranja', '6.80')">
+            <div class="product-name">Suco de Laranja</div>
+            <div class="product-price">R$ 6,80</div>
+        </div>
+        <div class="product-card" onclick="adicionarAoCarrinho(8, 'Biscoito', '3.99')">
+            <div class="product-name">Biscoito</div>
+            <div class="product-price">R$ 3,99</div>
+        </div>
+        <div class="product-card" onclick="adicionarAoCarrinho(9, 'Água Mineral', '2.50')">
+            <div class="product-name">Água Mineral</div>
+            <div class="product-price">R$ 2,50</div>
+        </div>
+        <div class="product-card" onclick="adicionarAoCarrinho(10, 'Refrigerante', '7.90')">
+            <div class="product-name">Refrigerante</div>
+            <div class="product-price">R$ 7,90</div>
+        </div>
+    </div>
+</div>

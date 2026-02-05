@@ -1,0 +1,252 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - PDV{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Header -->
+    <header class="dashboard-header bg-primary text-white">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h1 class="h3 mb-0">
+                        <i class="fas fa-tachometer-alt me-2"></i>
+                        Dashboard - {{ request.user.get_full_name|default:request.user.username }}
+                    </h1>
+                    <small class="d-block mt-1">
+                        <i class="fas fa-user me-1"></i>
+                        Perfil: {{ request.user.get_perfil_display }}
+                    </small>
+                </div>
+                <div class="col-md-6 text-end">
+                    <div class="user-info">
+                        <i class="fas fa-clock me-1"></i>
+                        <span id="current-time"></span>
+                        <a href="{% url 'core:logout' %}" class="btn btn-light btn-sm ms-3">
+                            <i class="fas fa-sign-out-alt me-1"></i>
+                            Sair
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="dashboard-main">
+        <div class="container-fluid">
+            <!-- Quick Stats Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="stat-card bg-success text-white">
+                        <div class="stat-icon">
+                            <i class="fas fa-cash-register"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h5>Vendas Hoje</h5>
+                            <h3 id="vendas-hoje">R$ {{ vendas_hoje_total|floatformat:2 }}</h3>
+                            <small>{{ vendas_hoje_count }} vendas</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="stat-card bg-primary text-white">
+                        <div class="stat-icon">
+                            <i class="fas fa-boxes"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h5>Produtos</h5>
+                            <h3 id="total-produtos">{{ total_produtos }}</h3>
+                            <small>{{ produtos_baixo_estoque }} com estoque baixo</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="stat-card bg-warning text-white">
+                        <div class="stat-icon">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h5>Estoque Total</h5>
+                            <h3 id="estoque-total">{{ estoque_total }}</h3>
+                            <small>unidades</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="stat-card bg-info text-white">
+                        <div class="stat-icon">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h5>Receita Mês</h5>
+                            <h3 id="receita-mes">R$ {{ vendas_mes_total|floatformat:2 }}</h3>
+                            <small>{{ vendas_mes_count }} vendas</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menu de Acesso Rápido -->
+            <div class="row mb-4">
+                <div class="col-md-12">
+                    <div class="section-card">
+                        <h3 class="section-title">
+                            <i class="fas fa-rocket me-2"></i>
+                            Acesso Rápido
+                        </h3>
+                        <div class="quick-access">
+                            <a href="{% url 'caixa:index' %}" class="quick-btn bg-primary text-white">
+                                <i class="fas fa-cash-register"></i>
+                                <span>PDV / Caixa</span>
+                            </a>
+                            
+                            <!-- Link para Gerenciamento de Produtos -->
+                            <a href="{% url 'produtos:lista' %}" class="quick-btn bg-info text-white">
+                                <i class="fas fa-box"></i>
+                                <span>Produtos</span>
+                            </a>
+                            
+                            <!-- Link para Relatórios Financeiros -->
+                            <a href="{% url 'relatorios:financeiro' %}" class="quick-btn bg-success text-white">
+                                <i class="fas fa-chart-bar"></i>
+                                <span>Relatórios</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-container {
+        min-height: 100vh;
+        background: #f8f9fa;
+    }
+
+    .dashboard-header {
+        padding: 20px 0;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .user-info {
+        font-size: 0.9rem;
+    }
+
+    .dashboard-main {
+        padding: 30px 0;
+    }
+
+    .stat-card {
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: transform 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+
+    .stat-icon {
+        font-size: 3rem;
+        opacity: 0.7;
+        margin-bottom: 10px;
+    }
+
+    .stat-content h5 {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        margin-bottom: 5px;
+    }
+
+    .stat-content h3 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .stat-content small {
+        font-size: 0.85rem;
+        opacity: 0.8;
+    }
+
+    .section-card {
+        background: white;
+        border-radius: 10px;
+        padding: 25px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .section-title {
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .quick-access {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        justify-content: center;
+    }
+
+    .quick-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 150px;
+        height: 120px;
+        border-radius: 10px;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .quick-btn:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        opacity: 0.9;
+    }
+
+    .quick-btn i {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+    }
+
+    .quick-btn span {
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .quick-btn.disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Atualizar hora
+    function updateTime() {
+        const now = new Date();
+        document.getElementById('current-time').textContent = now.toLocaleTimeString('pt-BR');
+    }
+    setInterval(updateTime, 1000);
+    updateTime();
+</script>
+{% endblock %}

@@ -60,6 +60,14 @@
                     Entrar no Sistema
                 </button>
 
+                <!-- Botão de Cadastro -->
+                <div class="text-center mt-3">
+                    <a href="{% url 'core:cadastro' %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-user-plus me-1"></i>
+                        Criar Nova Conta
+                    </a>
+                </div>
+
                 <input type="hidden" name="next" value="{% url 'caixa:index' %}">
             </form>
         </div>

@@ -1,0 +1,264 @@
+{% extends 'base.html' %}
+
+{% block title %}Cadastro - PDV{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-box">
+        <div class="login-header text-center mb-4">
+            <h1 class="display-5 fw-bold text-primary">
+                <i class="fas fa-user-plus me-2"></i>
+                Criar Conta
+            </h1>
+            <p class="text-muted">Cadastre-se para acessar o sistema</p>
+        </div>
+
+        <div class="login-form">
+            {% if form.errors %}
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    {% for field in form %}
+                        {% for error in field.errors %}
+                            {{ error }}<br>
+                        {% endfor %}
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}
+                        {{ error }}
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'core:cadastro' %}">
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    <label for="username" class="form-label">
+                        <i class="fas fa-user me-2"></i>
+                        Usuário *
+                    </label>
+                    <input 
+                        type="text" 
+                        class="form-control form-control-lg" 
+                        id="username" 
+                        name="username" 
+                        placeholder="Escolha um nome de usuário"
+                        required
+                        maxlength="150"
+                    >
+                    <small class="form-text text-muted">Somente letras, números, @/./+/-/_</small>
+                </div>
+
+                <div class="mb-3">
+                    <label for="first_name" class="form-label">
+                        <i class="fas fa-signature me-2"></i>
+                        Nome Completo *
+                    </label>
+                    <input 
+                        type="text" 
+                        class="form-control form-control-lg" 
+                        id="first_name" 
+                        name="first_name" 
+                        placeholder="Digite seu nome completo"
+                        required
+                        maxlength="150"
+                    >
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label">
+                        <i class="fas fa-envelope me-2"></i>
+                        E-mail *
+                    </label>
+                    <input 
+                        type="email" 
+                        class="form-control form-control-lg" 
+                        id="email" 
+                        name="email" 
+                        placeholder="seu@email.com"
+                        required
+                    >
+                </div>
+
+                <div class="mb-3">
+                    <label for="password1" class="form-label">
+                        <i class="fas fa-lock me-2"></i>
+                        Senha *
+                    </label>
+                    <input 
+                        type="password" 
+                        class="form-control form-control-lg" 
+                        id="password1" 
+                        name="password1" 
+                        placeholder="Crie uma senha segura"
+                        required
+                    >
+                    <small class="form-text text-muted">
+                        Sua senha deve ter pelo menos 8 caracteres e não pode ser muito parecida com suas outras informações pessoais.
+                    </small>
+                </div>
+
+                <div class="mb-4">
+                    <label for="password2" class="form-label">
+                        <i class="fas fa-lock me-2"></i>
+                        Confirmar Senha *
+                    </label>
+                    <input 
+                        type="password" 
+                        class="form-control form-control-lg" 
+                        id="password2" 
+                        name="password2" 
+                        placeholder="Confirme sua senha"
+                        required
+                    >
+                </div>
+
+                <!-- Campo de Perfil (Hierarquia) -->
+                <div class="mb-4">
+                    <label for="perfil" class="form-label">
+                        <i class="fas fa-user-shield me-2"></i>
+                        Nível de Acesso *
+                    </label>
+                    <select 
+                        class="form-select form-select-lg" 
+                        id="perfil" 
+                        name="perfil" 
+                        required
+                    >
+                        <option value="">Selecione o nível de acesso...</option>
+                        <option value="administrador">Administrador</option>
+                        <option value="gerente">Gerência</option>
+                        <option value="caixa">Caixa</option>
+                        <option value="estoquista">Estoquista</option>
+                    </select>
+                    <small class="form-text text-muted">
+                        <strong>Administrador:</strong> Acesso total ao sistema<br>
+                        <strong>Gerência:</strong> PDV + Relatórios financeiros<br>
+                        <strong>Caixa:</strong> Apenas ponto de venda<br>
+                        <strong>Estoquista:</strong> Apenas gerenciamento de produtos
+                    </small>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100">
+                    <i class="fas fa-user-check me-2"></i>
+                    Criar Conta
+                </button>
+
+                <div class="text-center mt-3">
+                    <a href="{% url 'core:login' %}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-arrow-left me-1"></i>
+                        Voltar para Login
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <div class="login-footer text-center mt-4">
+            <small class="text-muted">
+                &copy; {{ request.user.date_joined.year }} PDV System - Todos os direitos reservados
+            </small>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Mesma paleta de cores do login */
+    body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        margin: 0;
+    }
+
+    /* Ajuste para ocupar 80-90% da tela */
+    .login-container {
+        width: 100%;
+        max-width: 90%; /* Ocupa 90% da tela */
+        padding: 0 15px;
+    }
+
+    .login-box {
+        background: white;
+        border-radius: 15px;
+        padding: 40px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        width: 100%;
+        max-width: 800px; /* Limita o tamanho máximo */
+        margin: 0 auto;
+    }
+
+    .login-header h1 {
+        color: #667eea;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        padding: 12px 30px;
+        font-size: 1.1rem;
+        transition: transform 0.3s ease;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+
+    .form-text {
+        font-size: 0.85rem;
+        margin-top: 0.25rem;
+    }
+
+    /* Responsividade para telas menores */
+    @media (max-width: 768px) {
+        .login-container {
+            max-width: 95%; /* Ocupa 95% em tablets */
+        }
+        
+        .login-box {
+            padding: 30px 20px;
+        }
+        
+        .login-header h1 {
+            font-size: 1.5rem;
+        }
+        
+        .btn-primary {
+            font-size: 1rem;
+            padding: 10px 20px;
+        }
+        
+        .form-control, .form-select {
+            font-size: 0.95rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .login-container {
+            max-width: 98%; /* Ocupa 98% em mobile */
+        }
+        
+        .login-box {
+            padding: 25px 15px;
+            border-radius: 10px;
+        }
+        
+        .login-header h1 {
+            font-size: 1.3rem;
+        }
+        
+        .form-text {
+            font-size: 0.8rem;
+        }
+    }
+</style>
+{% endblock %}

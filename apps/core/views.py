@@ -7,6 +7,9 @@ from django.db.models import Sum, F
 from django.utils import timezone
 from datetime import date
 
+# Import necessário para o formulário de cadastro
+from .forms import CadastroUsuarioForm
+
 from apps.produtos.models import Produto
 from apps.vendas.models import Venda
 
@@ -42,6 +45,22 @@ def login_view(request):
             messages.error(request, 'Usuário ou senha inválidos.')
     
     return render(request, 'login.html')
+
+
+def cadastro_view(request):
+    """Tela de cadastro de novos usuários"""
+    if request.method == 'POST':
+        form = CadastroUsuarioForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            messages.success(request, f'Conta criada com sucesso! Bem-vindo, {user.first_name}!')
+            return redirect('core:login')
+        else:
+            messages.error(request, 'Por favor, corrija os erros abaixo.')
+    else:
+        form = CadastroUsuarioForm()
+    
+    return render(request, 'core/cadastro.html', {'form': form})
 
 
 @login_required
